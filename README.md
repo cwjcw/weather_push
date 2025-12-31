@@ -8,50 +8,44 @@
   - `HEFENG_KID`：凭据 kid，用于 JWT Header（若只设置了 `HEFENG_KEY` 也会作为 kid 读取）
   - `HEFENG_PROJECT_ID`：项目 ID（JWT 的 sub）
   - `HEFENG_PRIVATE_KEY` 或 `HEFENG_PRIVATE_KEY_PATH`：用于签发 JWT 的私钥（PEM，Ed25519）
+  - `HEFENG_HOST`：可选，自定义和风 API Host（默认自动判断）
+  - `HEFENG_KEY`：API Key（当不使用 JWT 时走 `devapi.qweather.com`），或专属域名（如 `xxx.qweatherapi.com`）
 - 默认城市：集美（24.5729,118.0973）、浦城（27.9236,118.5395）。可通过命令修改或直接编辑 `cities.json`（推荐使用经纬度）。
-- 若仅有名称，脚本会尝试调用和风 Geo API 自动补全经纬度/ID 并回写到 `cities.json`。
+- 注意：经纬度顺序为 `经度,纬度`（lon,lat）。
 
 ## 安装依赖
-无需额外依赖，使用标准库即可运行。
+需要 PyJWT（已包含在 `.venv`），EdDSA 需要 `cryptography`。
 
 ## 使用
 ```bash
-# 列出当前城市
-python weather_push.py list
-
-# 添加 / 删除城市（推荐经纬度）
-python weather_push.py add 24.5729,118.0973 集美
-python weather_push.py remove 24.5729,118.0973
-
-# 运行推送（默认 3 天预报），未带子命令时默认执行 run
+# 运行推送（默认 3 天预报）
 export SERVERCHAN_KEY=SCTxxxx
 export HEFENG_KID=your_kid   # 或 export HEFENG_KEY=your_kid
 export HEFENG_PROJECT_ID=your_project_id
 export HEFENG_PRIVATE_KEY_PATH=/path/to/your/private_key.pem  # 未设置时会尝试读取仓库根目录的 ed25519-private.pem
-python weather_push.py           # 或 python weather_push.py run
-python weather_push.py --dry-run # 等价于 python weather_push.py run --dry-run
+python weather_push.py
+python weather_push.py --dry-run
 
 # 只打印内容，不发送
-python weather_push.py run --dry-run
+python weather_push.py --dry-run
 
 # 指定城市并覆盖配置（支持经纬度或 ID，可选名称）
-python weather_push.py run --cities 24.5729,118.0973 27.9236,118.5395 --days 3
-python weather_push.py run --cities 24.5729,118.0973:集美 27.9236,118.5395:浦城 --days 3
+python weather_push.py --cities 118.0973,24.5729 118.5395,27.9236 --days 3
+python weather_push.py --cities 118.0973,24.5729:集美 118.5395,27.9236:浦城 --days 3
 ```
 
 推送内容采用 Markdown 适配微信，标题示例：`每日天气播报 2024-05-01`。每个城市包含：
-- 实况（weather/now + air/now）：当前温度、体感温度（有返回时）、湿度、天气、风向风力、AQI（含等级/分级）
-- 预报（weather/3d）：默认 3 天的最高/最低温、白天/夜间天气、白天风向风力
-- AQI 分级参考：0-50 优；51-100 良；101-150 轻度污染；151-200 中度污染；201-300 重度污染；301-500 严重污染
-- JWT 鉴权：运行时使用 `HEFENG_KID`、`HEFENG_PROJECT_ID` 与 Ed25519 私钥签 EdDSA JWT（默认有效期 10 分钟，iat 提前 30 秒，无 `nbf`），请求通过 `Authorization: Bearer <token>` 发送，无需再传 `key` 参数。
-- 注意：和风 JWT 要求 RS256（RSA）密钥；若使用项目根目录的 `ed25519-private.pem`，请确保它是 RSA 私钥或更换为 RSA 私钥。
+- 实况（weather/now）：天气、气温、体感、湿度、风力/风速、能见度、气压等
+- 空气质量（air/now）：AQI、等级、污染物
+- 预报（weather/3d）：按日期表格展示 3 天预报（含风、降水、UV、日出日落等）
+- JWT 鉴权：使用 `HEFENG_KID`、`HEFENG_PROJECT_ID` 与 Ed25519 私钥签 EdDSA JWT（有效期 10 分钟，iat 提前 30 秒），请求通过 `Authorization: Bearer <token>` 发送，无需再传 `key` 参数。
 
 ## 定时任务（每天早上 6 点）
 使用 crontab：
 ```bash
 crontab -e
 # 添加一行，注意替换路径为你的仓库路径
-0 6 * * * SERVERCHAN_KEY=SCTxxxx HEFENG_KID=your_kid HEFENG_PROJECT_ID=your_project_id HEFENG_PRIVATE_KEY_PATH=/path/to/your/private_key.pem python /home/you/code/weather_push/weather_push.py run >> /home/you/code/weather_push/weather.log 2>&1
+0 6 * * * SERVERCHAN_KEY=SCTxxxx HEFENG_KID=your_kid HEFENG_PROJECT_ID=your_project_id HEFENG_PRIVATE_KEY_PATH=/path/to/your/private_key.pem python /home/you/code/weather_push/weather_push.py >> /home/you/code/weather_push/weather.log 2>&1
 ```
 
 ## 城市列表
@@ -60,11 +54,11 @@ crontab -e
 {
   "cities": [
     {
-      "location": "24.5729,118.0973",
+      "location": "118.0973,24.5729",
       "name": "集美"
     },
     {
-      "location": "27.9236,118.5395",
+      "location": "118.5395,27.9236",
       "name": "浦城"
     }
   ]
