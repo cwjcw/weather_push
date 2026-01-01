@@ -1,0 +1,30 @@
+# Edit this file to introduce tasks to be run by cron.
+# 
+# Each task to run has to be defined through a single line
+# indicating with different fields when the task will be run
+# and what command to run for the task
+# 
+# To define the time you can provide concrete values for
+# minute (m), hour (h), day of month (dom), month (mon),
+# and day of week (dow) or use '*' in these fields (for 'any').
+# 
+# Notice that tasks will be started based on the cron's system
+# daemon's notion of time and timezones.
+# 
+# Output of the crontab jobs (including errors) is sent through
+# email to the user the crontab file belongs to (unless redirected).
+# 
+# For example, you can run a backup of all your user accounts
+# at 5 a.m every week with:
+# 0 5 * * 1 tar -zcf /var/backups/home.tgz /home/
+# 
+# For more information see the manual pages of crontab(5) and cron(8)
+# 
+# m h  dom mon dow   command
+
+30 9 * * 1-5 cd /home/cwj/code/mystock && nohup ./venv/bin/python web/app.py > app.log 2>&1 &
+0 18 * * 1-5 pkill -f "python web/app.py"
+30 16 * * 1-5 cd /home/cwj/code/mystock && MYSQL_DSN="mysql://cwjcw:bj210726@127.0.0.1:3306/mystock?charset=utf8mb4" ./venv/bin/python scripts/fetch_today_fund_flow.py >> logs/fund_flow_daily.log 2>&1
+
+25 9 * * 1-5 cd /home/cwj/code/mystock && /home/cwj/code/mystock/venv/bin/python scripts/serverchan_fund_alert.py >> logs/serverchan_fund_alert.log 2>&1
+41 1 * * * /bin/bash -lc 'cd /home/cwj/code/weather_push && set -a; . /home/cwj/code/weather_push/.env; set +a; /home/cwj/code/weather_push/.venv/bin/python /home/cwj/code/weather_push/weather_push.py >> /home/cwj/code/weather_push/weather.log 2>&1'
