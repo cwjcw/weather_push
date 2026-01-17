@@ -27,7 +27,8 @@ import urllib.request
 import jwt
 
 
-CITIES_FILE = "cities.json"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+CITIES_FILE = os.path.join(BASE_DIR, "cities.json")
 DEFAULT_DAYS = 3
 WEATHER_PATH = "/v7/weather/3d"
 NOW_PATH = "/v7/weather/now"
